@@ -11,6 +11,8 @@ dependencies = [
     "fastapi>=0.165.1",
     "pydantic>=2.14.4",
     "pyzmq>=27.3.0",
+    "torch>=2.15.0",
+    "transformers>=5.26.0",
     "uvicorn>=0.55.0",
 ]
 

@@ -1,19 +1,21 @@
-import time
-
 import zmq
 
+from wllm.model import Model
 
-def run_request(request: dict, outputs: zmq.Socket) -> None:
-    request_id = request["request_id"]
+
+def run_request(request: dict, outputs: zmq.Socket, model: Model) -> None:
     max_new_tokens = request["max_new_tokens"]
-    token_id = request["prompt_token_ids"][-1]
+    history = list(request["prompt_token_ids"])
+    input_ids = request["prompt_token_ids"]
+    cache = None
 
     for step in range(max_new_tokens):
-        time.sleep(0.25) # Simulate one model step
-        token_id += 1
+        token_id, cache = model.next_token(input_ids, cache)
+        print(f"input rows: {len(input_ids)}, cached positions: {cache.get_seq_length()}")
+        input_ids = [token_id]
         outputs.send_json(
             {
-                "request_id": request_id,
+                "request_id": request["request_id"],
                 "token_id": token_id,
                 "finished": step + 1 == max_new_tokens,
             }
@@ -28,11 +30,12 @@ def main() -> None:
             commands.connect("tcp://127.0.0.1:5555")
             outputs.connect("tcp://127.0.0.1:5556")
 
+            model = Model()
             commands.send_json({"type": "READY"})
 
             while True:
                 request = commands.recv_json()
-                run_request(request, outputs)
+                run_request(request, outputs, model)
 
 
 if __name__ == "__main__":
